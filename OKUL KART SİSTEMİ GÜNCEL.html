@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pro Okul Takip Paneli - Arslanbey MTAL</title>
+    <style>
+        :root {
+            --bg: #f4f7f6; --card-bg: #ffffff; --primary: #4a90e2; 
+            --success: #2ecc71; --danger: #e74c3c; --warning: #f39c12; 
+            --info: #3498db; --text: #2c3e50; --border: #e0e6ed; 
+            --leave: #9b59b6; --dark: #34495e;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg); color: var(--text);
+            margin: 0; padding: 20px;
+            display: flex; flex-direction: column; align-items: center;
+        }
+
+        .header { text-align: center; margin-bottom: 20px; }
+        .header h1 { margin-bottom: 5px; color: var(--dark); }
+        .header p { margin-top: 0; color: #7f8c8d; font-weight: 500; }
+
+        .main-layout {
+            display: flex; gap: 20px; width: 100%; max-width: 1400px;
+            justify-content: center; align-items: flex-start; flex-wrap: wrap;
+        }
+
+        /* SOL PANEL */
+        .left-panel {
+            flex: 1; min-width: 380px; max-width: 480px;
+            display: flex; flex-direction: column; gap: 20px;
+        }
+
+        .rfid-card-reader {
+            background: var(--card-bg); padding: 25px; border-radius: 20px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.05); border: 3px dashed var(--border);
+            text-align: center; transition: all 0.3s ease; position: relative;
+        }
+        .rfid-card-reader.active-in { border-color: var(--success); background: #fafffb; }
+        .rfid-card-reader.active-out { border-color: var(--info); background: #f0f8ff; }
+        .rfid-card-reader.error { border-color: var(--danger); background: #fffafb; animation: shake 0.4s; }
+        .rfid-card-reader.warning { border-color: var(--warning); background: #fffdf5; }
+
+        @keyframes shake {
+            0%, 100% {transform: translateX(0);}
+            25% {transform: translateX(-8px);}
+            75% {transform: translateX(8px);}
+        }
+
+        .student-photo {
+            width: 100px; height: 100px; border-radius: 15px;
+            margin: 0 auto 15px; border: 3px solid var(--primary);
+            display: none; object-fit: cover;
+        }
+
+        .tc-entry-box {
+            display: flex; gap: 10px; background: var(--card-bg); padding: 15px; 
+            border-radius: 15px; box-shadow: 0 5px 20px rgba(0,0,0,0.05);
+            border-left: 5px solid var(--dark);
+        }
+        .tc-entry-box input {
+            flex: 2; padding: 10px; border-radius: 8px; border: 1px solid var(--border); outline: none; font-size: 14px;
+        }
+        .tc-entry-box button {
+            flex: 1; background: var(--dark); color: white; border: none; 
+            border-radius: 8px; cursor: pointer; font-weight: bold; transition: 0.2s;
+        }
+        .tc-entry-box button:hover { background: #2c3e50; }
+
+        .admin-panel {
+            background: var(--card-bg); padding: 15px; border-radius: 15px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.05); border-left: 5px solid var(--leave);
+        }
+        .admin-form { display: flex; flex-direction: column; gap: 10px; }
+        .admin-form select, .admin-form button {
+            padding: 10px; border-radius: 8px; border: 1px solid var(--border); outline: none;
+        }
+        .admin-form button { background: var(--primary); color: white; border: none; cursor: pointer; font-weight: bold; }
+
+        .summary-panel {
+            background: var(--card-bg); padding: 15px; border-radius: 15px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.05);
+        }
+        .summary-panel h3 { margin-top: 0; font-size: 16px; border-bottom: 2px solid var(--bg); padding-bottom: 10px; }
+        
+        #gradeSummaryContainer { max-height: 400px; overflow-y: auto; padding-right: 10px; }
+        #gradeSummaryContainer::-webkit-scrollbar { width: 6px; }
+        #gradeSummaryContainer::-webkit-scrollbar-thumb { background: #bdc3c7; border-radius: 10px; }
+
+        .grade-section { margin-bottom: 20px; }
+        .grade-title { 
+            background: var(--dark); color: white; padding: 8px 12px; 
+            border-radius: 8px; margin: 0 0 10px 0; font-size: 15px; 
+            position: sticky; top: 0; z-index: 5;
+        }
+
+        .dept-card {
+            background: #f8f9fa; border: 1px solid var(--border); border-radius: 10px;
+            padding: 12px; margin-bottom: 10px; margin-left: 5px;
+        }
+        .dept-card h4 { margin: 0 0 8px 0; color: #34495e; font-size: 14px; }
+        .dept-stats { display: flex; gap: 6px; font-size: 11px; flex-wrap: wrap; font-weight: bold; margin-bottom: 10px; }
+        
+        .st-in { color: var(--success); background: #eafaf1; padding: 4px 8px; border-radius: 5px; }
+        .st-late { color: var(--warning); background: #fef5e7; padding: 4px 8px; border-radius: 5px; }
+        .st-out { color: var(--info); background: #ebf5fb; padding: 4px 8px; border-radius: 5px; }
+        .st-absent { color: var(--danger); background: #fdedec; padding: 4px 8px; border-radius: 5px; }
+        .st-leave { color: var(--leave); background: #f5eef8; padding: 4px 8px; border-radius: 5px; }
+
+        /* Yeni Eklenen Canlı İsim Listesi Stilleri */
+        .dept-student-lists { font-size: 11px; color: #555; border-top: 1px solid var(--border); padding-top: 8px; display: flex; flex-direction: column; gap: 4px; }
+        .list-group { margin-bottom: 2px; line-height: 1.4; }
+        .list-title { font-weight: bold; }
+
+        /* SAĞ PANEL: LOGLAR */
+        .right-panel {
+            flex: 2; min-width: 600px;
+            background: var(--card-bg); padding: 20px; border-radius: 20px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.05);
+        }
+
+        .filter-controls { display: flex; gap: 10px; margin-bottom: 15px; }
+        .search-bar, .dept-select { padding: 12px; border-radius: 10px; border: 1px solid var(--border); outline: none; }
+        .search-bar { flex: 2; } .dept-select { flex: 1; }
+
+        .table-container { max-height: 750px; overflow-y: auto; }
+        table { width: 100%; border-collapse: collapse; }
+        th { background: #f8f9fa; position: sticky; top: 0; padding: 12px; font-size: 13px; text-align: left;}
+        td { padding: 12px; border-bottom: 1px solid #f1f1f1; font-size: 14px; }
+
+        .status-pill { padding: 5px 12px; border-radius: 20px; font-size: 11px; font-weight: bold; color: white; display: inline-block; }
+        .bg-in { background: var(--success); }
+        .bg-out { background: var(--info); }
+        .bg-late { background: var(--warning); color: #000; }
+        .bg-leave { background: var(--leave); }
+        .bg-error { background: var(--danger); }
+    </style>
+</head>
+<body>
+
+<div class="header">
+    <h1>🏫 Pratik Okul Geçiş & Yönetim Sistemi</h1>
+    <p>Arslanbey MTAL - Güvenlik ve İdare Paneli</p>
+</div>
+
+<div class="main-layout">
+    <div class="left-panel">
+        
+        <div id="readerBox" class="rfid-card-reader">
+            <img id="displayPhoto" class="student-photo" src="" alt="Profil">
+            <div id="defaultIcon" style="font-size: 50px;">💳</div>
+            <h2 id="statusText">Sistem Hazır</h2>
+            <p id="infoText">Lütfen kartınızı okutun...</p>
+            <p id="subInfo" style="font-style: italic; color: gray;"></p>
+        </div>
+
+        <div class="tc-entry-box">
+            <input type="text" id="tcInput" placeholder="Kart Yoksa TC Girin..." maxlength="11" onkeypress="handleTCEnter(event)">
+            <button onclick="processTC()">Geçiş Yap</button>
+        </div>
+
+        <div class="admin-panel">
+            <h3 style="margin-top:0; font-size: 15px;">✍️ Manuel İzin İşleme</h3>
+            <div class="admin-form">
+                <select id="studentSelect"><option value="">Öğrenci Seçin...</option></select>
+                <select id="leaveTypeSelect">
+                    <option value="Yarım Gün İzinli">Yarım Gün İzinli</option>
+                    <option value="Tam Gün İzinli">Tam Gün İzinli</option>
+                    <option value="Raporlu">Raporlu</option>
+                </select>
+                <button onclick="applyManualLeave()">İzni Onayla</button>
+            </div>
+        </div>
+
+        <div class="summary-panel">
+            <h3>📊 Sınıf ve Bölüm Bazlı Canlı Özet</h3>
+            <div id="gradeSummaryContainer"></div>
+        </div>
+
+    </div>
+
+    <div class="right-panel">
+        <div class="filter-controls">
+            <input type="text" id="searchInput" class="search-bar" placeholder="Öğrenci adı, UID veya TC ara..." onkeyup="filterData()">
+            <select id="deptFilter" class="dept-select" onchange="filterData()">
+                <option value="">Tüm Liste</option>
+                <option value="Bilişim">Bilişim Bölümü</option>
+                <option value="Adalet">Adalet Bölümü</option>
+                <option value="Büro Yönetimi">Büro Yönetimi</option>
+                <option value="Harita-Tapu-Kadastro">Harita-Tapu-Kadastro</option>
+                <option value="Muhasebe ve Finans">Muhasebe ve Finans</option>
+            </select>
+        </div>
+
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th>ÖĞRENCİ BİLGİSİ</th>
+                        <th>KART / KİMLİK</th>
+                        <th>ZAMAN</th>
+                        <th>STATÜ</th>
+                    </tr>
+                </thead>
+                <tbody id="logTableBody"></tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script>
+    // VERİTABANI: Her öğrenci için rfid ve alt_rfid destekli yapı
+    const studentDB = {
+        "UID01": { rfid: "0002549940", alt_rfid: "9484835", tc: "2549940", name: "Mine Atak", grade: "9. Sınıf", dept: "Adalet" },
+        "UID02": { rfid: "0002403333", alt_rfid: "", tc: "24033", name: "Zehra Yavi", grade: "9. Sınıf", dept: "Adalet" },
+        "UID03": { rfid: "0009484835", alt_rfid: "", tc: "25000", name: "Ahmet Özdemir", grade: "9. Sınıf", dept: "Adalet"},
+        "UID04": { rfid: "0002500001", alt_rfid: "", tc: "25036", name: "Ayşenur Altınsoy", grade: "9. Sınıf", dept: "Bilişim"},
+        "UID05": { rfid: "0002500002", alt_rfid: "", tc: "25037", name: "Berat Kartal", grade: "9. Sınıf", dept: "Bilişim" },
+        "UID06": { rfid: "0002500003", alt_rfid: "", tc: "25063", name: "Ali Efe Çam", grade: "9. Sınıf", dept: "Büro Yönetimi"}
+        // Diğer yüzlerce öğrenciyi aynı formatta buraya ekleyebilirsin
+    };
+
+    const gradeList = ["9. Sınıf", "10. Sınıf", "11. Sınıf", "12. Sınıf"];
+    const deptList = ["Bilişim", "Adalet", "Büro Yönetimi", "Harita-Tapu-Kadastro", "Muhasebe ve Finans"];
+
+    let logs = [];
+    let studentStates = {}; 
+
+    window.onload = () => {
+        initSystem();
+        populateStudentDropdown();
+        updateSummaryPanel();
+    };
+
+    function initSystem() {
+        for (const uid in studentDB) {
+            studentStates[uid] = {
+                isInside: false, isLate: false, hasEnteredToday: false, 
+                hasExitedToday: false, lastSwipeTime: 0, leaveStatus: null
+            };
+        }
+    }
+
+    function populateStudentDropdown() {
+        const select = document.getElementById('studentSelect');
+        for (const uid in studentDB) {
+            const opt = document.createElement('option');
+            opt.value = uid;
+            opt.innerHTML = `${studentDB[uid].grade} ${studentDB[uid].dept} - ${studentDB[uid].name}`;
+            select.appendChild(opt);
+        }
+    }
+
+    // ÇOKLU CİHAZ (RFID) DİNLEYİCİSİ KOD BLOĞU
+    let rfidBuffer = "";
+    let lastKeyTime = Date.now();
+
+    document.addEventListener("keydown", (event) => {
+        // Form elemanlarındayken (örn: TC kutusu veya Arama kutusu) RFID'yi tetikleme
+        if(event.target.tagName === "INPUT" && event.target.id !== "tcInput") return;
+
+        const now = Date.now();
+        if (now - lastKeyTime > 100) rfidBuffer = ""; // Klavye ile yazılmasını engelle, sadece cihaz okumasını al
+        
+        if (event.key === "Enter") {
+            if (rfidBuffer.length > 3) {
+                if(event.target.id === "tcInput") {
+                    processTC();
+                } else {
+                    handleIncomingCode(rfidBuffer.trim());
+                }
+                rfidBuffer = "";
+            }
+        } else {
+            rfidBuffer += event.key;
+        }
+        lastKeyTime = now;
+    });
+
+    function handleIncomingCode(code) {
+        let foundUID = null;
+        for (const uid in studentDB) {
+            if (studentDB[uid].rfid === code || studentDB[uid].alt_rfid === code) {
+                foundUID = uid;
+                break;
+            }
+        }
+        
+        if (foundUID) {
+            processCard(foundUID);
+        } else {
+            showReaderError("Tanımsız Kart", code);
+        }
+    }
+
+    function handleTCEnter(e) { if (e.key === 'Enter') processTC(); }
+
+    function processTC() {
+        const tcVal = document.getElementById('tcInput').value.trim();
+        if (tcVal === "") return;
+
+        let foundUID = null;
+        for (const uid in studentDB) {
+            if (studentDB[uid].tc === tcVal) { foundUID = uid; break; }
+        }
+
+        if (foundUID) {
+            processCard(foundUID); 
+            document.getElementById('tcInput').value = ""; 
+        } else { 
+            showReaderError("Kayıt Bulunamadı", "TC: " + tcVal);
+        }
+    }
+
+    function processCard(uid) {
+        const now = new Date();
+        const currentTime = now.getTime();
+        const state = studentStates[uid];
+        const student = studentDB[uid];
+
+        const reader = document.getElementById('readerBox');
+        const statusText = document.getElementById('statusText');
+        const infoText = document.getElementById('infoText');
+        const subInfo = document.getElementById('subInfo');
+        const photo = document.getElementById('displayPhoto');
+        const icon = document.getElementById('defaultIcon');
+
+        // ANTİ-PASSBACK KURALI (10 Saniye)
+        if (currentTime - state.lastSwipeTime < 10000) {
+            showReaderError("Anti-Passback", "Kartı az önce okuttunuz! Lütfen bekleyin.");
+            return; 
+        }
+
+        let specialNote = state.leaveStatus ? ` (İzinli: ${state.leaveStatus})` : "";
+        let currentAction = "";
+        let isLateUI = false;
+        
+        // GİRİŞ / ÇIKIŞ VE GEÇ KALMA MANTIĞI
+        if (!state.isInside) {
+            const isLateTime = (now.getHours() > 8 || (now.getHours() === 8 && now.getMinutes() > 30));
+            if(isLateTime) {
+                currentAction = "GEÇ KALDI";
+                isLateUI = true;
+                state.isLate = true;
+            } else {
+                currentAction = "GİRİŞ YAPTI";
+                state.isLate = false;
+            }
+            state.isInside = true;
+            state.hasEnteredToday = true;
+            state.hasExitedToday = false; 
+            state.leaveStatus = null; // Giriş yaparsa izni düşer
+        } else {
+            currentAction = "ÇIKIŞ YAPTI";
+            state.isInside = false;
+            state.hasExitedToday = true; 
+            
+            // BONUS: SMS / WHATSAPP TETİKLEYİCİ (Temsili)
+            sendNotification(student.name, "Okuldan Çıkış Yaptı");
+        }
+
+        state.lastSwipeTime = currentTime;
+
+        // ARAYÜZ ANİMASYONLARI
+        if (currentAction === "ÇIKIŞ YAPTI") reader.className = "rfid-card-reader active-out";
+        else if (isLateUI) reader.className = "rfid-card-reader warning";
+        else reader.className = "rfid-card-reader active-in";
+
+        statusText.innerText = currentAction;
+        infoText.innerText = student.name + specialNote;
+        subInfo.innerText = `${student.grade} - ${student.dept}`;
+        photo.src = student.img;
+        photo.style.display = "block";
+        icon.style.display = "none";
+
+        const timeStr = now.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        
+        addLogToTable(student, uid, timeStr, currentAction);
+        updateSummaryPanel(); 
+
+        resetReaderUI();
+    }
+
+    function showReaderError(title, desc) {
+        const reader = document.getElementById('readerBox');
+        reader.className = "rfid-card-reader error";
+        document.getElementById('statusText').innerText = title;
+        document.getElementById('infoText').innerText = desc;
+        document.getElementById('subInfo').innerText = "Lütfen idareye başvurun.";
+        document.getElementById('displayPhoto').style.display = "none";
+        document.getElementById('defaultIcon').style.display = "block";
+        resetReaderUI();
+    }
+
+    function resetReaderUI() {
+        setTimeout(() => {
+            const reader = document.getElementById('readerBox');
+            reader.className = "rfid-card-reader";
+            document.getElementById('statusText').innerText = "Sistem Hazır";
+            document.getElementById('infoText').innerText = "Lütfen kartınızı okutun...";
+            document.getElementById('subInfo').innerText = "";
+            document.getElementById('displayPhoto').style.display = "none";
+            document.getElementById('defaultIcon').style.display = "block";
+        }, 3000);
+    }
+
+    function applyManualLeave() {
+        const uid = document.getElementById('studentSelect').value;
+        const leaveType = document.getElementById('leaveTypeSelect').value;
+
+        if (!uid) return alert("Lütfen bir öğrenci seçin!");
+
+        const student = studentDB[uid];
+        studentStates[uid].leaveStatus = leaveType;
+        studentStates[uid].isInside = false; 
+        studentStates[uid].isLate = false; 
+
+        const timeStr = new Date().toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        addLogToTable(student, uid, timeStr, `İDARİ İZİN: ${leaveType}`);
+        updateSummaryPanel(); 
+        alert(`${student.name} sisteme "${leaveType}" olarak işlendi.`);
+    }
+
+    function addLogToTable(student, uid, time, action) {
+        logs.unshift({ name: student.name, grade: student.grade, dept: student.dept, uid, tc: student.tc, time, action });
+        renderTable();
+    }
+
+    function renderTable() {
+        const tbody = document.getElementById('logTableBody');
+        tbody.innerHTML = "";
+        logs.forEach(log => {
+            let badgeClass = "bg-in";
+            if (log.action.includes("ÇIKIŞ")) badgeClass = "bg-out";
+            else if (log.action.includes("GEÇ")) badgeClass = "bg-late";
+            else if (log.action.includes("İZİN")) badgeClass = "bg-leave";
+            else if (log.action.includes("HATA")) badgeClass = "bg-error";
+
+            const row = tbody.insertRow();
+            row.innerHTML = `
+                <td><b>${log.name}</b><br><small style="color:gray;">${log.grade} | ${log.dept}</small></td>
+                <td><code>UID: ${log.uid}</code><br><small style="color:gray;">TC: ${log.tc}</small></td>
+                <td>${log.time}</td>
+                <td><span class="status-pill ${badgeClass}">${log.action}</span></td>
+            `;
+        });
+        filterData(); 
+    }
+
+    function filterData() {
+        const search = document.getElementById('searchInput').value.toLowerCase();
+        const dept = document.getElementById('deptFilter').value.toLowerCase();
+        const rows = document.querySelectorAll('#logTableBody tr');
+
+        rows.forEach(row => {
+            const text = row.innerText.toLowerCase();
+            const matchesSearch = text.includes(search);
+            const matchesDept = dept === "" || text.includes(dept);
+            row.style.display = (matchesSearch && matchesDept) ? "" : "none";
+        });
+    }
+
+    function updateSummaryPanel() {
+        const container = document.getElementById('gradeSummaryContainer');
+        container.innerHTML = "";
+
+        const stats = {};
+        gradeList.forEach(g => {
+            stats[g] = {};
+            deptList.forEach(d => {
+                stats[g][d] = { 
+                    in: 0, late: 0, out: 0, absent: 0, leave: 0,
+                    namesIn: [], namesLate: [], namesOut: [], namesAbsent: [], namesLeave: []
+                };
+            });
+        });
+
+        for (const uid in studentDB) {
+            const student = studentDB[uid];
+            const state = studentStates[uid];
+            
+            if(!stats[student.grade] || !stats[student.grade][student.dept]) continue;
+
+            const target = stats[student.grade][student.dept];
+
+            if (state.leaveStatus) {
+                target.leave++;
+                target.namesLeave.push(student.name);
+            }
+            else if (state.isInside) {
+                if (state.isLate) {
+                    target.late++;
+                    target.namesLate.push(student.name);
+                } else {
+                    target.in++;
+                    target.namesIn.push(student.name);
+                }
+            } 
+            else if (state.hasExitedToday) {
+                target.out++;
+                target.namesOut.push(student.name);
+            }
+            else {
+                target.absent++;
+                target.namesAbsent.push(student.name);
+            }
+        }
+
+        gradeList.forEach(g => {
+            let hasData = false;
+            let sectionHTML = `<div class="grade-section"><h4 class="grade-title">🎓 ${g}</h4>`;
+            
+            deptList.forEach(d => {
+                const data = stats[g][d];
+                const total = data.in + data.late + data.out + data.absent + data.leave;
+                
+                if (total > 0) {
+                    hasData = true;
+                    
+                    // İsim listelerini oluşturma aşaması
+                    let studentListsHTML = `<div class="dept-student-lists">`;
+                    if(data.namesIn.length > 0) studentListsHTML += `<div class="list-group"><span class="list-title" style="color:var(--success);">• Okulda:</span> ${data.namesIn.join(', ')}</div>`;
+                    if(data.namesLate.length > 0) studentListsHTML += `<div class="list-group"><span class="list-title" style="color:var(--warning);">• Geç Kalan:</span> ${data.namesLate.join(', ')}</div>`;
+                    if(data.namesOut.length > 0) studentListsHTML += `<div class="list-group"><span class="list-title" style="color:var(--info);">• Çıkış Yapan:</span> ${data.namesOut.join(', ')}</div>`;
+                    if(data.namesAbsent.length > 0) studentListsHTML += `<div class="list-group"><span class="list-title" style="color:var(--danger);">• Gelmeyen:</span> ${data.namesAbsent.join(', ')}</div>`;
+                    if(data.namesLeave.length > 0) studentListsHTML += `<div class="list-group"><span class="list-title" style="color:var(--leave);">• İzinli:</span> ${data.namesLeave.join(', ')}</div>`;
+                    studentListsHTML += `</div>`;
+
+                    sectionHTML += `
+                        <div class="dept-card">
+                            <h4>📂 ${d}</h4>
+                            <div class="dept-stats">
+                                <span class="st-in">Okulda: ${data.in}</span>
+                                <span class="st-late">Geç: ${data.late}</span>
+                                <span class="st-out">Çıktı: ${data.out}</span>
+                                <span class="st-absent">Gelmedi: ${data.absent}</span>
+                                <span class="st-leave">İzinli: ${data.leave}</span>
+                            </div>
+                            ${studentListsHTML}
+                        </div>`;
+                }
+            });
+
+            sectionHTML += `</div>`;
+            if(hasData) container.innerHTML += sectionHTML;
+        });
+    }
+
+    // BONUS: Veli Bilgilendirme Simülasyonu
+    function sendNotification(name, message) {
+        console.log(`[BİLDİRİM API] ${name} velisine mesaj gönderildi: ${message}`);
+        // Gerçek kullanımda buraya fetch API ile SMS veya WhatsApp servisine post atılır.
+    }
+</script>
+</body>
+</html>
